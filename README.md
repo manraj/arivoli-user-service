@@ -35,7 +35,7 @@ Each profile is linked to an auth user via `authUserId` (JWT `sub` claim).
 
 ## API Endpoints
 
-Base URL (local): **http://localhost:8082/api/user**
+Base URL (local): **http://localhost:8083/api/user**
 
 | Method | Path | Permission | Access |
 |--------|------|------------|--------|
@@ -98,9 +98,9 @@ cp env/env.local.example env/env.local.dev
 ./gradlew bootRun
 ```
 
-Service URL: **http://localhost:8082/api/user**
+Service URL: **http://localhost:8083/api/user**
 
-Swagger (local): **http://localhost:8082/api/user/swagger-ui.html**
+Swagger (local): **http://localhost:8083/api/user/swagger-ui.html**
 
 ## Sample curl Commands
 
@@ -108,17 +108,17 @@ Replace `<token>` with a JWT from arivoli-auth-service.
 
 ```bash
 # Create profile
-curl -X POST http://localhost:8082/api/user/v1/users/me/profile \
+curl -X POST http://localhost:8083/api/user/v1/users/me/profile \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"displayName":"Demo User","firstName":"Demo","lastName":"User"}'
 
 # Get my profile
-curl http://localhost:8082/api/user/v1/users/me \
+curl http://localhost:8083/api/user/v1/users/me \
   -H "Authorization: Bearer <token>"
 
 # Update contact
-curl -X PUT http://localhost:8082/api/user/v1/users/me/contact \
+curl -X PUT http://localhost:8083/api/user/v1/users/me/contact \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"email":"demo@example.com","mobileNumber":"9876543210","preferredContactMethod":"EMAIL"}'
@@ -133,6 +133,22 @@ This is a **new** service replacing the legacy `academy-user-service` after:
 3. Verified data migration from the old service
 
 Do not remove the existing user service until cutover is complete.
+
+## Docker
+
+Build from this service repository root (Maan libs resolve from Maven Central):
+
+```bash
+docker build -t arivoli-user-service .
+cp env/env.docker.example env/env.docker.dev
+docker run --rm --env-file env/env.docker.dev -p 8083:8083 --add-host=host.docker.internal:host-gateway arivoli-user-service
+```
+
+Full stack: see `arivoli-orchestration-service/docker-compose.yml`.
+
+## Cloud Run (GCP)
+
+See **[deploy/GCP.md](deploy/GCP.md)**. Port **8083**, secrets `academy-db-password` + `arivoli-jwt-secret` (same DB credentials as academy-user-service).
 
 ## Build & Test
 
