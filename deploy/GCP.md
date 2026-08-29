@@ -14,27 +14,23 @@ Health: `GET /api/user/actuator/health`
 
 - GCP project: `arivoli-academy`
 - Region: `asia-south1`
-- Cloud SQL: `arivoli-academy:asia-south1:arivoli-academy-db` (same instance as academy-user-service)
-- MySQL user `academy_user` (same user / password secret as academy-user-service)
+- Cloud SQL **PostgreSQL**: `arivoli-academy:asia-south1:arivoli-postgres-prod`
+- PostgreSQL user `academy_user` (same user / password secret as other services)
 - Artifact Registry: `arivoli-services`
 - Database `arivoli_user_db` created on that instance
 
 ## 1. Create database (reuse existing user)
 
 ```sql
-CREATE DATABASE IF NOT EXISTS arivoli_user_db
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE arivoli_user_db;
 
--- Reuse academy_user from academy-user-service (same password)
-GRANT ALL PRIVILEGES ON arivoli_user_db.* TO 'academy_user'@'%';
-FLUSH PRIVILEGES;
+GRANT ALL PRIVILEGES ON DATABASE arivoli_user_db TO academy_user;
 ```
 
 Secrets (reuse existing; JWT shared with auth):
 
 ```bash
-# Already used by academy-user-service:
+# Already used by other services:
 # --set-secrets=DB_PASSWORD=academy-db-password:latest
 # JWT: arivoli-jwt-secret (same as auth-service)
 ```
@@ -65,7 +61,7 @@ gcloud run deploy arivoli-user-service \
   --region=asia-south1 \
   --platform=managed \
   --image=asia-south1-docker.pkg.dev/arivoli-academy/arivoli-services/arivoli-user-service:latest \
-  --add-cloudsql-instances=arivoli-academy:asia-south1:arivoli-academy-db \
+  --add-cloudsql-instances=arivoli-academy:asia-south1:arivoli-postgres-prod \
   --env-vars-file=env/env.gcp.prod.yaml \
   --set-secrets=DB_PASSWORD=academy-db-password:latest,JWT_SECRET=arivoli-jwt-secret:latest \
   --allow-unauthenticated \
@@ -103,4 +99,5 @@ Same Cloud SQL + Secret Manager roles as auth-service (default Compute Engine SA
 
 - Prefer exposing only **orchestration** to browsers. User can later use `--ingress=internal`.
 - Feign base URL is the Cloud Run origin only — no `/api/user` suffix.
+- JDBC uses the PostgreSQL Cloud SQL socket factory (`postgres-socket-factory`).
 - This is separate from legacy `academy-user-service` (`/user` on port 8081).
